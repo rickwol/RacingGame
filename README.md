@@ -25,6 +25,8 @@ Open daarna http://localhost:8000. Three.js en het lettertype komen van een CDN,
 
 Een gamepad werkt ook. In het menu kies je je voertuig, Rustig of Sport, en een droog, vochtig of nat wegdek. Er zijn vier spelvormen: Race, Magic Kart, Tijdrit (tegen je eigen schim) en Vrij rijden.
 
+In Vrij rijden rijdt er gewoon verkeer: auto's, bestelbusjes, fietsers en een stadsbus die stopt bij de echte haltes. Iedereen houdt rechts, geeft voorrang op de rotondes en remt voor jou. Onder Instellingen zet je het verkeer op Uit, Normaal of Druk. Aantallen, snelheden en rijgedrag staan in `verkeer.js`; de rijroutes komen uit `tools/7_wereld.py` (functie `verkeer`).
+
 ## Magic Kart
 
 Een kartrace tegen vijf rivalen op een betoverde avond in Zuilen. Rijd door een zwevend kristal en je krijgt een spreuk. De rivalen doen dat ook, en schieten terug.
@@ -61,6 +63,7 @@ De drie rivalen rijden in hetzelfde soort voertuig als jij. In Magic Kart zijn h
 - `index.html`: pagina, menu en bediening
 - `game.js`: weergave, rijmodel, rivalen en geluid
 - `voertuigen.js`: modellen en beweging van fiets, fatbike, quad, kart en brandweerauto
+- `verkeer.js`: het verkeer in Vrij rijden
 - `magie.js`: Magic Kart, met kristallen, spreuken, speed boosts en effecten
 - `voertuigen.json`: rijders, zadels en de kap van quad en kart (gecomprimeerd, wordt pas geladen als je ze kiest)
 - `world.json`: de 3D-wereld (gecomprimeerd)

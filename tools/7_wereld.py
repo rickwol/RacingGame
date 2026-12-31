@@ -98,6 +98,75 @@ lap=np.c_[nd.gaussian_filter1d(lap[:,0],2.2,mode='wrap'),nd.gaussian_filter1d(la
 lapL=LineString(np.r_[lap,lap[:1]])
 core=unary_union([net,Point(CN).buffer(12),Point(CW).buffer(12),Point(CS).buffer(24)])
 zone=core.buffer(78);prepare(zone);near=core.buffer(30);prepare(near)
+# ---------- traffic for free roaming: closed loops with traffic on the right and roundabouts counter-clockwise, 1 m between points
+def verkeer():
+    fp=unary_union([g for g,p in W if p['functie']=='fietspad' and g.distance(net)<60]).buffer(.05)
+    def cut(q,n,a,b,u):
+        z=[];
+        for l in lines(LineString([q+n*a,q+n*b]).intersection(u)):
+            d=[float((np.array(w)-q)@n) for w in l.coords];z.append((min(d),max(d)))
+        return z
+    def lanes(k,mid,lo,hi,out,shift=None): # centre of the car lane and of the cycle lane along street k; out = side of the cycle lane
+        q,n=STR[k],NR[k];L_=[]
+        for i in range(len(q)):
+            m=float(np.interp(i,*shift)) if shift else 0.;z=[v for v in cut(q[i],n[i],mid+m-9,mid+m+9,rb) if v[1]>lo+m+.8 and v[0]<hi+m-.8];L_.append((max(lo+m,min(v[0] for v in z)),min(hi+m,max(v[1] for v in z))) if z else (np.nan,np.nan))
+        L_=np.array(L_)
+        for j in(0,1):ok=~np.isnan(L_[:,j]);L_[:,j]=nd.median_filter(np.interp(np.arange(len(q)),np.flatnonzero(ok),L_[ok,j]),5,mode='nearest')
+        w=L_[:,1]-L_[:,0];car=np.where(w>4.4,L_[:,0]+2. if out>0 else L_[:,1]-2.,L_.mean(1));cyc=np.where(w>4.4,L_[:,1]-.8 if out>0 else L_[:,0]+.8,np.nan)
+        for i in np.flatnonzero(np.isnan(cyc)):
+            e=L_[i,1] if out>0 else L_[i,0];z=[sum(v)/2 for v in cut(q[i],n[i],e+out*.8,e+out*13,fp) if v[1]-v[0]>1.2];cyc[i]=min(z,key=lambda v:abs(v-e)) if z else e+out*2.6
+        f=lambda v:q+n*nd.gaussian_filter1d(nd.median_filter(v,5,mode='nearest'),3,mode='nearest')[:,None]
+        return f(car),f(cyc)
+    j1,_=lanes(1,0,-1.9,1.9,1);j2,_=lanes(1,-6.5,-8.3,-4.7,-1);p1,f1=lanes(2,0,-2.8,2.8,1);p2,f2=lanes(2,-29.7,-32.5,-26.9,-1,([0,31,62],[15.2,5.7,0]))
+    m0=[]
+    for i in range(70): # the street widens towards Berlageplein: follow the middle of the real carriageway
+        z=[v for v in cut(STR[0][i],NR[0][i],-9,9,rb) if v[0]<1 and v[1]>-3 and v[1]-v[0]<12];m0.append(sum(max(z,key=lambda v:v[1]-v[0]))/2 if z else np.nan)
+    m0=np.array(m0);print('midden',m0[::5].round(1));ok=~np.isnan(m0);m0=np.interp(np.arange(70),np.flatnonzero(ok),m0[ok]);mm=np.zeros(len(STR[0]));mm[:70]=nd.gaussian_filter1d(nd.median_filter(m0,7),3)*np.clip((70-np.arange(70))/20,0,1);S0=STR[0]+NR[0]*mm[:,None]
+    a1,a2=S0+NR[0]*1.4,S0-NR[0]*1.4;K_=lambda q,i=4,j=4:q[i:len(q)-j]
+    def cring(C,r0): # the cycle path around a roundabout
+        r=[]
+        for t in np.radians(np.arange(0,360,3)):
+            d=np.array([math.cos(t),math.sin(t)]);z=[v for v in cut(C,d,r0+2.5,r0+22,fp) if v[1]-v[0]>1.2];r.append(sum(z[0])/2 if z else np.nan)
+        r=np.array(r);ok=~np.isnan(r);r=np.interp(np.arange(120),np.flatnonzero(ok),r[ok],period=120);return nd.gaussian_filter1d(nd.median_filter(r,9,mode='wrap'),2,mode='wrap')
+    def cw(C,R,p,q):
+        a0=an(p,C);a1=an(q,C)
+        while a1>a0:a1-=360
+        return arc(C,R,a1+4,a0-4)[::-1]
+    def turn(p,q,d): # half circle from p to q, first going on in direction d
+        m=(p+q)/2;r=(p-q)/2;t=np.linspace(0,math.pi,9)[1:-1];d=d/np.linalg.norm(d)*np.linalg.norm(r);return np.array([m+r*math.cos(v)+d*math.sin(v) for v in t])
+    ln_,lx_=[],[]
+    def rnd_(C,R,p,q,m):
+        r=loop(C,R,p,q,m,m);ln_.append(r[0]);lx_.append(r[-1]);return r
+    A_=[K_(a1,5),rnd_(CN,RN,a1[-1],j1[0],24),K_(j1),rnd_(CW,RW,j1[-1],p1[0],24),K_(p1),rnd_(CS,RS,p1[-1],a1[0],13)]
+    B_=[K_(a2,5,13)[::-1],rnd_(CS,RS,a2[0],p2[-1],13),K_(p2)[::-1],rnd_(CW,RW,p2[0],j2[-1],24),K_(j2)[::-1],rnd_(CN,RN,j2[0],a2[-1],24)]
+    C_=[K_(j1),rnd_(CW,RW,j1[-1],p1[0],24),K_(p1),rnd_(CS,RS,p1[-1],p2[-1],13),K_(p2)[::-1],rnd_(CW,RW,p2[0],j2[-1],24),K_(j2)[::-1],rnd_(CN,RN,j2[0],j1[0],24)]
+    b1,b2=S0+NR[0]*2.55,S0-NR[0]*2.55;F_=[K_(b1,9,10),turn(b1[-11],b2[-11],TN[0][-11]),K_(b2,9,10)[::-1],turn(b2[9],b1[9],-TN[0][9])]
+    gS,gW=cring(CS,27),cring(CW,14.4);H_=[K_(f1,5,5),cw(CS,gS,f1[-1],f2[-1]),K_(f2,5,5)[::-1],cw(CW,gW,f2[0],f1[0])]
+    def keep(v): # near the roundabouts: stay clear of kerbs and traffic islands
+        t=np.roll(v,-2,0)-np.roll(v,2,0);t/=np.linalg.norm(t,axis=1)[:,None];o=np.zeros(len(v))
+        for i,q in enumerate(v):
+            if min(np.hypot(*(q-CN))-46,np.hypot(*(q-CW))-46,np.hypot(*(q-CS))-66)>0:continue
+            z=[w for w in cut(q,np.array([t[i][1],-t[i][0]]),-6,6,rb) if w[1]-w[0]>2.3]
+            if z:o[i]=min([min(max(0,a+1.2),b-1.2) if b-a>2.4 else (a+b)/2 for a,b in z],key=abs)
+        o=nd.gaussian_filter1d(o,2.5,mode='wrap');return v+np.c_[t[:,1],-t[:,0]]*o[:,None]
+    def close(L_,sg):
+        v=np.concatenate(L_);l=LineString(np.r_[v,v[:1]]);n=int(round(l.length));v=np.array([l.interpolate(i/n,normalized=True).coords[0] for i in range(n)])
+        v=np.c_[nd.gaussian_filter1d(v[:,0],sg,mode='wrap'),nd.gaussian_filter1d(v[:,1],sg,mode='wrap')]
+        if sg>2:
+            for _ in range(4):v=keep(v)
+            l=LineString(np.r_[v,v[:1]]);n=int(round(l.length));v=np.array([l.interpolate(i/n,normalized=True).coords[0] for i in range(n)])
+        d=np.linalg.norm(np.diff(np.r_[v,v[:1]],axis=0),axis=1);t=np.unwrap(np.arctan2(*(np.roll(v,-3,0)-v).T[::-1]));print('verkeer',n,'step',d.min().round(2),d.max().round(2),'krap',(3/np.abs(np.diff(t)).max()/3).round(1));return v
+    VK_=[close(A_,2.6),close(B_,2.6),close(C_,2.6),close(F_,1.),close(H_,1.6)]
+    def at_(v,p,k=None): # a loop can pass the same spot twice: k=0 takes the first pass, k=-1 the last
+        d=np.hypot(*(v-p).T)
+        if k is None:return int(np.argmin(d))
+        g=np.flatnonzero(d<max(2.5,d.min()+.5));g=np.split(g,np.flatnonzero(np.diff(g)>5)+1)[k];return int(g[np.argmin(d[g])])
+    HA=[[134242.4,458773.8],[134177.1,458579.2],[134423.9,458340.6],[134430.2,458378.4],[134173.0,458615.4]]
+    R_=[]
+    for k,(v,(a,b)) in enumerate(zip(VK_,[(0,3),(3,6),(6,10),(0,0),(0,0)])):R_.append((v,[at_(v,p,0) for p in ln_[a:b]],[at_(v,p,-1) for p in lx_[a:b]],[at_(v,np.array(p)) for p in HA] if k==2 else []))
+    print('ringen',[x[1:3] for x in R_]);print('haltes',[(i,round(float(np.hypot(*(VK_[2][i]-p))),1)) for i,p in zip(R_[2][3],HA)]);np.save('/tmp/vk.npy',np.array([v-[134620,458440] for v in VK_],dtype=object),allow_pickle=True)
+    return R_
+VERKEER=verkeer()
 # ---------- speed tables
 HUMP=[(27.5,31),(60,72.3),(217.8,221.4),(299.9,307.5),(375.4,382.6),(488.2,494.8),(696.8,705.5),(813.5,851),(913.5,923),(1020.2,1028.2)]
 def pt(s,o=0):
@@ -643,6 +712,7 @@ meta['trees']=f32(trees);meta['shrubs']=f32(shrubs);meta['segs']=f32(segs)
 meta['lamps']=[[round(v,2) for v in l] for l in lamps];meta['bol']=[[round(v,2) for v in l] for l in bol];meta['bench']=[[round(v,2) for v in l] for l in bench];meta['bins']=[[round(v,2) for v in l] for l in bins]
 meta['hd']=[round(float(q),2) for a,b,h in HD for q in(a[0]-OX,a[1]-OY,b[0]-OX,b[1]-OY,h,float(Hg(*((a+b)/2)))+KH) ] if HD else []
 pits=[]
+meta['verkeer']=[dict(p=f32(v-[OX,OY]),i=a,u=b,h=h) for v,a,b,h in VERKEER]
 meta['abri']=[[round(v,3) for v in l] for l in abri];meta['halte']=[[round(v,2) if isinstance(v,float) else v for v in l] for l in halte];print('abri',meta['abri'])
 for g,p in load('put'):
     q=g if g.geom_type=='Point' else g.centroid
