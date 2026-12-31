@@ -522,6 +522,15 @@ for g,p in load('straatmeubilair'):
 for g,p in load('bak')+load('kast'):
     q=g.centroid
     if core.distance(q)<60 and trk.distance(q)>.6:bins.append([q.x-OX,q.y-OY,float(Hg(q.x,q.y))+KH,orient(g) if g.geom_type!='Point' else 0])
+# bus shelters: measured points from the BGT, checked on the current PDOK aerial photo; the open side faces the nearest carriageway
+abri=[];rij=[g for g,p in W if p['functie']=='rijbaan lokale weg' and g.distance(core)<80]
+for g,p in load('straatmeubilair'):
+    if p['plus_type']!='abri' or core.distance(g)>60:continue
+    q=g.centroid;b=min(rij,key=lambda k:k.distance(q));e=b.exterior if b.geom_type=='Polygon' else b.boundary;v=e.interpolate(e.project(q));a=math.atan2(v.x-q.x,q.y-v.y)
+    abri.append([q.x-OX,q.y-OY,float(Hg(q.x,q.y))+KH,a,0 if math.hypot(q.x-134870.6,q.y-457997.9)<2 else 1]) # 1 = planted roof
+# stops, from the same photo: platform edge from back to front as the bus arrives, 1 = block marking visible, name. The one on Prins Bernhardlaan next to the lap has no shelter.
+halte=[[134255.3,458787.8,134242.4,458773.8,1,'J.M. de Muinck Keizerlaan'],[134160.1,458599.4,134177.1,458579.2,1,'Prins Bernhardplein'],[134193.8,458598.4,134173.0,458615.4,1,'Prins Bernhardplein'],[134411.7,458352.2,134423.9,458340.6,1,'Prins Bernhardlaan'],[134440.0,458369.2,134430.2,458378.4,0,'Prins Bernhardlaan'],[134856.1,458012.9,134838.9,458019.1,1,''],[134848.6,458007.2,134873.3,457999.6,1,'']]
+halte=[[a-OX,b-OY,c_-OX,d-OY,k,n] for a,b,c_,d,k,n in halte]
 shrubs=[]
 def scat(g,dens,s0,s1,mx=4000):
     for p in polys(g):
@@ -581,6 +590,8 @@ for a,b,h in HD:
 for b in bars:
     d=np.array([math.cos(b[3]),math.sin(b[3])])*1.2;p=np.array(b[:2])+[OX,OY];segs.append([*(p-d),*(p+d)])
 segs+=[[*a,*b] for a,b in RL]
+for x,y,_,a,_g in abri: # back wall and both ends
+    u=np.array([math.cos(a),math.sin(a)]);v=np.array([math.sin(a),-math.cos(a)]);o=np.array([x+OX,y+OY]);A,B=o-u*2-v*.65,o+u*2-v*.65;segs+=[[*A,*B],[*A,*(A+v*1.2)],[*B,*(B+v*.8)]]
 segs=np.array(segs)-[OX,OY,OX,OY]
 # soft outer wall so you never leave the detailed zone
 # ---------- height + surface rasters
@@ -632,6 +643,7 @@ meta['trees']=f32(trees);meta['shrubs']=f32(shrubs);meta['segs']=f32(segs)
 meta['lamps']=[[round(v,2) for v in l] for l in lamps];meta['bol']=[[round(v,2) for v in l] for l in bol];meta['bench']=[[round(v,2) for v in l] for l in bench];meta['bins']=[[round(v,2) for v in l] for l in bins]
 meta['hd']=[round(float(q),2) for a,b,h in HD for q in(a[0]-OX,a[1]-OY,b[0]-OX,b[1]-OY,h,float(Hg(*((a+b)/2)))+KH) ] if HD else []
 pits=[]
+meta['abri']=[[round(v,3) for v in l] for l in abri];meta['halte']=[[round(v,2) if isinstance(v,float) else v for v in l] for l in halte];print('abri',meta['abri'])
 for g,p in load('put'):
     q=g if g.geom_type=='Point' else g.centroid
     if lapL.distance(q)>16:continue

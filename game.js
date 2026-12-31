@@ -174,7 +174,7 @@ async function build(){
  const pc=(x,z,r,t)=>put([x,z,x,z,r,t||0]);
  for(let i=0;i<TREES.length;i+=7)if(TREES[i+6])pc(TREES[i],-TREES[i+1],.14+TREES[i+3]*.016);
  for(const l of W.lamps)pc(l[0],-l[1],.12);for(const l of W.bol)pc(l[0],-l[1],.12);for(const l of W.bins)pc(l[0],-l[1],.6);for(const l of W.bench)pc(l[0],-l[1],.6);
- for(const c of W.cars){const L_=c[4]===2?1.5:1.25;for(const k of[-1,0,1])pc(c[0]+cos(c[3])*k*L_,-(c[1]+sin(c[3])*k*L_),.9)}
+ W.abri??=[];W.halte??=[];for(const c of W.cars){const L_=c[4]===2?1.5:1.25;for(const k of[-1,0,1])pc(c[0]+cos(c[3])*k*L_,-(c[1]+sin(c[3])*k*L_),.9)}
  pc(W.cs[0],-W.cs[1],9.6);pc(W.cw[0],-W.cw[1],0.1);
  // lap
  nLap=LAP.length/2;LN=[];cum=[0];for(let i=0;i<nLap;i++)LN.push({x:LAP[i*2],z:-LAP[i*2+1]});
@@ -453,6 +453,26 @@ function furniture(){life();
  const wood=0x8a6a48,be=[];for(let i=0;i<4;i++)be.push([box(1.9,.045,.09),M4(0,.45,-.18+i*.115),wood]);for(let i=0;i<3;i++)be.push([box(1.9,.09,.04),M4(0,.6+i*.13,.24+i*.03,.18),wood]);for(const s of[-.75,.75])be.push([box(.08,.45,.45),M4(s,.22,0),0x77756f],[box(.06,.5,.06),M4(s,.65,.27,.18),0x55585a]);
  inst([[merge(be),matte]],W.bench.map(l=>({...at(l),m:M4(l[0],l[2],-l[1],0,l[3],0)})),120,40);
  inst([[merge([[box(1.15,1.25,1.15),M4(0,.62,0),0x5c6468],[box(1.2,.1,1.2),M4(0,1.28,0),0x3b4144],[box(.6,.35,.05),M4(0,.95,.59),0x2b2f31]]),std]],W.bins.map(l=>({...at(l),m:M4(l[0],l[2],-l[1],0,l[3],0)})),120,30);
+ // bus shelters: glass, a bench, a light box and, as in most of Utrecht, a planted roof. Local x runs along the road, z towards it.
+ {const st=0x34393c,pr=0x24282b,fr=[],gl=[],sed=[],wit=[];let sd=7;const rn=()=>(sd=sd*16807%2147483647)/2147483647;
+  for(const[x,z]of[[-1.98,-.65],[-.66,-.65],[.66,-.65],[1.98,-.65],[1.98,.42]])fr.push([box(.07,2.42,.07),M4(x,1.21,z),st]);
+  for(const y of[.16,2.36])fr.push([box(4,.05,.05),M4(0,y,-.65),st],[box(.05,.05,1.05),M4(1.98,y,-.12),st]);
+  fr.push([box(4.3,.13,1.62),M4(0,2.5,.08),st],[box(4.1,.02,1.42),M4(0,2.425,.08),0xb9bdbd],[box(3.2,.03,.09),M4(0,2.41,.1),0xf6f1de]);
+  for(let i=0;i<3;i++)fr.push([box(2.1,.045,.11),M4(.5,.47,-.42+i*.13),0x9a7449]);for(const x of[-.3,1.3])fr.push([box(.06,.45,.3),M4(x,.23,-.29),pr]);fr.push([box(.16,2.16,1.3),M4(-1.98,1.2,-.02),pr],[box(.62,.85,.03),M4(.0,1.5,-.6),pr],[box(.56,.79,.035),M4(.0,1.5,-.597),0xe9ebe6]);
+  for(const x of[-1.32,0,1.32])gl.push([box(1.25,2.12,.012),M4(x,1.26,-.65)]);gl.push([box(.012,2.12,1),M4(1.98,1.26,-.12)]);
+  const G=[0x5f7a34,0x7d8c3c,0x4c6a30,0x8d8a3e,0x8a4a34,0xa9a24a];for(let i=0;i<150;i++){const a=.09+rn()*.1;sed.push([new T.IcosahedronGeometry(1,0),M4((rn()-.5)*3.95,2.57,.08+(rn()-.5)*1.3,rn()*.5,rn()*6,0,a*1.35,a*.75,a*1.35),G[floor(rn()*rn()*6)]])}
+  wit.push([box(4.36,.1,1.68),M4(0,2.61,.08),0xe8e9e6]);
+  const c=document.createElement('canvas');c.width=300;c.height=450;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,450);g.addColorStop(0,'#f6b45a');g.addColorStop(.55,'#e8663f');g.addColorStop(1,'#1c2f55');x.fillStyle=g;x.fillRect(0,0,300,450);x.fillStyle='#fff2cf';x.beginPath();x.arc(205,175,46,0,7);x.fill();
+  x.fillStyle='#16233f';for(let i=0;i<8;i++){const w=300/8,h=60+(i*37%5)*13;x.fillRect(i*w,290-h,w+1,h+40);x.beginPath();x.moveTo(i*w,290-h);x.lineTo(i*w+w/2,268-h);x.lineTo(i*w+w,290-h);x.fill()}x.fillStyle='#23262b';x.beginPath();x.moveTo(110,330);x.lineTo(190,330);x.lineTo(330,450);x.lineTo(-30,450);x.fill();x.fillStyle='#fff';for(let i=0;i<4;i++)x.fillRect(148-i,342+i*28,4+i*2,14+i*2);x.textAlign='center';x.font='700 44px Overpass,Arial';x.fillText('Rondje Zuilen',150,58,270);
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;const pos=new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.45,roughness:.12}),pl=s=>[new T.PlaneGeometry(1.14,1.72),M4(-1.98+s*.084,1.3,-.02,0,s*PI/2)];
+  const glas=new T.MeshStandardMaterial({color:0xb4c8c6,roughness:.05,metalness:.2,transparent:true,opacity:.24,depthWrite:false}),L=W.abri.map(l=>({...at(l),g:l[4],m:M4(l[0],l[2],-l[1],0,l[3],0)}));
+  inst([[merge(fr),std],[merge([pl(1),pl(-1)]),pos]],L,300,8);inst([[merge(gl),glas]],L,300,8,false);inst([[merge(sed),matte]],L.filter(l=>l.g),300,8);inst([[merge(wit),matte]],L.filter(l=>!l.g),300,8);
+  // stop pole with the blue bus sign, and the block marking and ribbed tiles along the platform edge
+  const B=[],bord=n=>{const c=document.createElement('canvas');c.width=256;c.height=n?384:256;const x=c.getContext('2d'),R=(a,b,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(a,b,w,h,r):x.rect(a,b,w,h);x.fill()};x.fillStyle='#f4f5f3';x.fillRect(0,0,256,384);x.fillStyle='#1457a8';x.fillRect(8,8,240,240);x.fillStyle='#fff';R(38,66,180,112,14);R(62,164,36,30,8);R(158,164,36,30,8);x.fillStyle='#1457a8';for(let i=0;i<4;i++)R(50+i*40,80,34,40,4);R(50,146,156,6,2);if(n){x.fillStyle='#14233f';x.textAlign='center';const w=n.split(' '),h=n.length<20?[w[0],w.slice(1).join(' ')]:[w.slice(0,3).join(' '),w.slice(3).join(' ')];x.font='700 34px Overpass,Arial';h.forEach((q,i)=>x.fillText(q,128,302+i*44,236))}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=ANI;return new T.MeshStandardMaterial({map:t,roughness:.45})};
+  const p=[],cl=[],ix=[];for(const[x0,y0,x1,y1,k,n]of W.halte){const a=x0,b=-y0,l=hypot(x1-x0,y1-y0),dx=(x1-x0)/l,dz=-(y1-y0)/l,rx=-dz,rz=dx,h=(s,o)=>gnd(a+dx*s+rx*(o+.9),b+dz*s+rz*(o+.9)),vl=(s0,s1,o0,o1,c)=>{const m=p.length/3;for(const s of[s0,s1])for(const o of[o0,o1]){p.push(a+dx*s+rx*o,h(s,.3)+.015,b+dz*s+rz*o);cl.push(c,c,c*.96)}ix.push(m,m+1,m+2,m+1,m+3,m+2)};
+   if(k){for(let s=0;s<l-.3;s+=.6)vl(s,s+.3,-.15,.15,.74);for(let s=0;s<l-.5;s+=1)vl(s,s+.97,.62,1.2,.46)}
+   const X=a+dx*(l-.8)+rx*1.05,Z=b+dz*(l-.8)+rz*1.05,Y=h(l-.8,.3),H=n?.72:.48,ry=atan2(dx,dz),g=new T.Mesh(merge([[cyl(.035,.035,2.95,8),M4(0,1.47,0),0x9aa0a2],[box(.52,H+.04,.03),M4(0,2.95-H/2,.04),0xd6d9d8]]),std),m=new T.Mesh(merge([[new T.PlaneGeometry(.48,H),M4(0,2.95-H/2,.058)],[new T.PlaneGeometry(.48,H),M4(0,2.95-H/2,.022,0,PI)]]),bord(n));for(const q of[g,m]){q.position.set(X,Y,Z);q.rotation.y=ry;q.castShadow=q.receiveShadow=true;scene.add(q)}W.put([X,Z,X,Z,.06,0])}
+  const e=new T.BufferGeometry;e.setAttribute('position',new T.Float32BufferAttribute(p,3));e.setAttribute('normal',new T.Float32BufferAttribute(p.map((_,i)=>i%3===1?1:0),3));e.setAttribute('color',new T.Float32BufferAttribute(cl,3));e.setIndex(ix);const v=new T.Mesh(e,vakM.material);v.receiveShadow=true;v.renderOrder=1;scene.add(v);noRefl.push(v)}
  // crowd barriers at the side streets
  const bg=[],tb=(a,b,r=.018)=>{const[g,m]=tube(new T.Vector3(...a),new T.Vector3(...b),r,r,5);bg.push([g,m,0xb9bec0])};tb([-1.1,1.1,0],[1.1,1.1,0]);tb([-1.1,.22,0],[1.1,.22,0]);tb([-1.1,.05,0],[-1.1,1.1,0]);tb([1.1,.05,0],[1.1,1.1,0]);for(let i=1;i<14;i++)tb([-1.1+i*.157,.22,0],[-1.1+i*.157,1.1,0],.009);for(const s of[-.8,.8])tb([s,.03,-.3],[s,.03,.3]);
  bg.push([box(1.7,.26,.02),M4(0,.72,.02),0xffffff]);for(let i=0;i<4;i++)bg.push([box(.2,.262,.024),M4(-.62+i*.42,.72,.02),0xc8332a]);
